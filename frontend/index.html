@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>RetainCore 数据保留治理</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand-block">
+      <span class="brand-mark" aria-hidden="true">留</span>
+      <div>
+        <h1>RetainCore</h1>
+        <p>数据保留治理控制台</p>
+      </div>
+    </div>
+    <div class="header-status">
+      <span id="connection-dot" class="status-dot pending" aria-hidden="true"></span>
+      <span id="connection-label">正在连接</span>
+      <button id="evaluate-button" class="primary-button small" type="button">触发评估</button>
+      <button id="refresh-button" class="icon-button" type="button" title="刷新数据" aria-label="刷新数据">&#8635;</button>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="工作台视图">
+    <button class="tab active" type="button" data-view="overview">总览</button>
+    <button class="tab" type="button" data-view="datasets">数据集</button>
+    <button class="tab" type="button" data-view="policies">策略</button>
+    <button class="tab" type="button" data-view="holds">冻结</button>
+    <button class="tab" type="button" data-view="exceptions">例外</button>
+    <button class="tab" type="button" data-view="purge-jobs">清除任务</button>
+    <button class="tab" type="button" data-view="audit">审计</button>
+  </nav>
+
+  <main>
+    <section id="view-overview" class="view active" aria-labelledby="overview-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">治理态势</p><h2 id="overview-title">总览</h2></div>
+      </div>
+      <div class="metrics" aria-label="治理摘要">
+        <article class="metric"><span>数据集</span><strong id="metric-datasets">0</strong><small id="metric-purged">0 已清除</small></article>
+        <article class="metric"><span>活动策略</span><strong id="metric-policies">0</strong><small>处于 active</small></article>
+        <article class="metric warning"><span>活动冻结</span><strong id="metric-holds">0</strong><small>冻结中的数据集不可清除</small></article>
+        <article class="metric"><span>待审批任务</span><strong id="metric-awaiting">0</strong><small id="metric-open">0 待清除</small></article>
+      </div>
+      <section class="data-section full-width">
+        <div class="table-heading"><h3>最近活动</h3><button class="text-button" type="button" data-show-view="audit">查看审计</button></div>
+        <ol id="overview-audit" class="activity-list tall"></ol>
+      </section>
+    </section>
+
+    <section id="view-datasets" class="view" aria-labelledby="datasets-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">数据资产</p><h2 id="datasets-title">数据集</h2></div>
+        <button class="primary-button" type="button" data-open-dialog="dataset-dialog">登记数据集</button>
+      </div>
+      <div class="toolbar">
+        <label>状态 <select id="dataset-status-filter"><option value="">全部</option><option value="active">active</option><option value="archived">archived</option><option value="purged">purged</option></select></label>
+        <span id="dataset-count" class="result-count">0 个数据集</span>
+      </div>
+      <section class="data-section full-width">
+        <div class="table-scroll"><table><thead><tr><th>数据集</th><th>分类</th><th>敏感级别</th><th>负责人</th><th>状态</th><th>最后修改</th><th><span class="sr-only">操作</span></th></tr></thead><tbody id="datasets-table"></tbody></table></div>
+      </section>
+    </section>
+
+    <section id="view-policies" class="view" aria-labelledby="policies-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">保留规则</p><h2 id="policies-title">保留策略</h2></div>
+        <button class="primary-button" type="button" data-open-dialog="policy-dialog">起草策略</button>
+      </div>
+      <span id="policy-count" class="result-count">0 条策略</span>
+      <section class="data-section full-width">
+        <div class="table-scroll"><table><thead><tr><th>策略</th><th>保留时长</th><th>清除方式</th><th>需审批</th><th>状态</th><th>版本</th><th><span class="sr-only">操作</span></th></tr></thead><tbody id="policies-table"></tbody></table></div>
+      </section>
+    </section>
+
+    <section id="view-holds" class="view" aria-labelledby="holds-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">法务合规</p><h2 id="holds-title">保留冻结</h2></div>
+        <button class="primary-button" type="button" data-open-dialog="hold-dialog">创建冻结</button>
+      </div>
+      <span id="hold-count" class="result-count">0 条冻结</span>
+      <section class="data-section full-width">
+        <div class="table-scroll"><table><thead><tr><th>冻结</th><th>原因</th><th>数据集</th><th>状态</th><th>过期时间</th><th><span class="sr-only">操作</span></th></tr></thead><tbody id="holds-table"></tbody></table></div>
+      </section>
+    </section>
+
+    <section id="view-exceptions" class="view" aria-labelledby="exceptions-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">策略例外</p><h2 id="exceptions-title">例外</h2></div>
+        <button class="primary-button" type="button" data-open-dialog="exception-dialog">提交例外</button>
+      </div>
+      <span id="exception-count" class="result-count">0 条例外</span>
+      <section class="data-section full-width">
+        <div class="table-scroll"><table><thead><tr><th>数据集</th><th>策略</th><th>覆盖时长</th><th>原因</th><th>状态</th><th><span class="sr-only">操作</span></th></tr></thead><tbody id="exceptions-table"></tbody></table></div>
+      </section>
+    </section>
+
+    <section id="view-purge-jobs" class="view" aria-labelledby="purge-jobs-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">清除调度</p><h2 id="purge-jobs-title">清除任务</h2></div>
+      </div>
+      <div class="toolbar"><label>状态 <select id="job-state-filter"><option value="">全部</option><option value="scheduled">scheduled</option><option value="awaiting_approval">awaiting_approval</option><option value="running">running</option><option value="completed">completed</option><option value="failed">failed</option><option value="cancelled">cancelled</option></select></label><span id="job-count" class="result-count">0 个任务</span></div>
+      <section class="data-section full-width">
+        <div class="table-scroll"><table><thead><tr><th>任务</th><th>数据集</th><th>状态</th><th>尝试</th><th>证据摘要</th><th>创建时间</th><th><span class="sr-only">操作</span></th></tr></thead><tbody id="purge-jobs-table"></tbody></table></div>
+      </section>
+    </section>
+
+    <section id="view-audit" class="view" aria-labelledby="audit-title">
+      <div class="section-heading"><div><p class="eyebrow">只追加证据</p><h2 id="audit-title">审计轨迹</h2></div></div>
+      <div class="toolbar"><label>实体类型 <select id="audit-entity-filter"><option value="">全部</option><option value="dataset">dataset</option><option value="policy">policy</option><option value="hold">hold</option><option value="exception">exception</option><option value="purge_job">purge_job</option></select></label><span id="audit-count" class="result-count">0 条记录</span></div>
+      <section class="data-section full-width">
+        <div class="table-scroll"><table><thead><tr><th>时间</th><th>操作者</th><th>动作</th><th>实体</th><th>详情</th></tr></thead><tbody id="audit-table"></tbody></table></div>
+      </section>
+    </section>
+  </main>
+
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+
+  <dialog id="dataset-dialog">
+    <form id="dataset-form" class="dialog-form">
+      <div class="dialog-heading"><div><p class="eyebrow">数据资产</p><h2>登记数据集</h2></div><button class="icon-button" type="button" data-close-dialog aria-label="关闭">&#215;</button></div>
+      <label>数据集 ID<input name="id" required maxlength="64" pattern="[a-z0-9][a-z0-9-]*" placeholder="cust-orders-2023"></label>
+      <label>名称<input name="name" required maxlength="120" placeholder="客户订单 2023"></label>
+      <div class="form-grid"><label>分类<input name="category" required placeholder="customer"></label><label>负责人<input name="owner" required placeholder="数据团队"></label></div>
+      <label>敏感级别<select name="classification"><option value="public">public 公开</option><option value="internal" selected>internal 内部</option><option value="confidential">confidential 机密</option><option value="restricted">restricted 受限</option></select></label>
+      <p class="form-error" data-form-error></p>
+      <div class="dialog-actions"><button class="secondary-button" type="button" data-close-dialog>取消</button><button class="primary-button" type="submit">登记</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="bind-dialog">
+    <form id="bind-form" class="dialog-form">
+      <input name="dataset_id" type="hidden">
+      <div class="dialog-heading"><div><p class="eyebrow">数据资产</p><h2>绑定策略</h2></div><button class="icon-button" type="button" data-close-dialog aria-label="关闭">&#215;</button></div>
+      <label>保留策略<select name="policy_id" id="bind-policy-select" required></select></label>
+      <p class="form-error" data-form-error></p>
+      <div class="dialog-actions"><button class="secondary-button" type="button" data-close-dialog>取消</button><button class="primary-button" type="submit">绑定</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="policy-dialog" class="wide-dialog">
+    <form id="policy-form" class="dialog-form wide">
+      <div class="dialog-heading"><div><p class="eyebrow">保留规则</p><h2>起草保留策略</h2></div><button class="icon-button" type="button" data-close-dialog aria-label="关闭">&#215;</button></div>
+      <div class="form-grid"><label>策略 ID<input name="id" required placeholder="customer-90d"></label><label>名称<input name="name" required placeholder="客户数据 90 天"></label></div>
+      <label>说明<input name="description" maxlength="300" placeholder="客户订单数据保留 90 天后删除"></label>
+      <div class="form-grid"><label>保留时长<input name="retention_duration" required value="90d" placeholder="90d 或 2160h"></label><label>复核天数<input name="review_days" type="number" min="0" value="0"></label></div>
+      <div class="form-grid"><label>清除方式<select name="purge_method"><option value="delete" selected>delete 删除</option><option value="anonymize">anonymize 匿名化</option><option value="export_then_delete">export_then_delete 导出后删除</option></select></label><label class="checkbox"><input name="requires_approval" type="checkbox">清除前需要审批</label></div>
+      <p class="form-error" data-form-error></p>
+      <div class="dialog-actions"><button class="secondary-button" type="button" data-close-dialog>取消</button><button class="primary-button" type="submit">起草</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="hold-dialog">
+    <form id="hold-form" class="dialog-form">
+      <div class="dialog-heading"><div><p class="eyebrow">法务合规</p><h2>创建保留冻结</h2></div><button class="icon-button" type="button" data-close-dialog aria-label="关闭">&#215;</button></div>
+      <label>名称<input name="name" required placeholder="诉讼保留 2026"></label>
+      <label>原因<input name="reason" required placeholder="涉及诉讼调查"></label>
+      <label>数据集 ID（逗号分隔）<input name="dataset_ids" required placeholder="cust-orders-2023,user-profiles"></label>
+      <label>过期时间（可选）<input name="expires_at" placeholder="2026-12-31T00:00:00Z"></label>
+      <p class="form-error" data-form-error></p>
+      <div class="dialog-actions"><button class="secondary-button" type="button" data-close-dialog>取消</button><button class="primary-button" type="submit">创建</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="exception-dialog">
+    <form id="exception-form" class="dialog-form">
+      <div class="dialog-heading"><div><p class="eyebrow">策略例外</p><h2>提交策略例外</h2></div><button class="icon-button" type="button" data-close-dialog aria-label="关闭">&#215;</button></div>
+      <label>数据集<select name="dataset_id" id="exception-dataset-select" required></select></label>
+      <label>策略<select name="policy_id" id="exception-policy-select" required></select></label>
+      <label>覆盖后保留时长<input name="retention_duration" required placeholder="180d"></label>
+      <label>原因<input name="reason" required placeholder="合同要求延长保留"></label>
+      <p class="form-error" data-form-error></p>
+      <div class="dialog-actions"><button class="secondary-button" type="button" data-close-dialog>取消</button><button class="primary-button" type="submit">提交</button></div>
+    </form>
+  </dialog>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
