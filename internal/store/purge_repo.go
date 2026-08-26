@@ -145,10 +145,12 @@ WHERE id = ? AND state IN ('scheduled', 'approved')`, encodeTime(now), encodeTim
 }
 
 // CompletePurgeJob 将运行中的任务标记为完成并写入证据摘要。
+// 仅允许 running 任务完成：已 failed 的任务耗尽重试后停留在失败终态并保留
+// 最后错误，不得写入完成时间或证据，也不得回流到 completed。
 func (s *Store) CompletePurgeJob(ctx context.Context, id, evidence string, now time.Time) error {
 	res, err := s.db.ExecContext(ctx, `
 UPDATE purge_jobs SET state = 'completed', completed_at = ?, evidence_digest = ?, updated_at = ?
-WHERE id = ? AND state IN ('running', 'failed')`, encodeTime(now), evidence, encodeTime(now), id)
+WHERE id = ? AND state = 'running'`, encodeTime(now), evidence, encodeTime(now), id)
 	if err != nil {
 		return err
 	}

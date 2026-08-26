@@ -55,11 +55,14 @@ func (e *PurgeExecutor) executeJob(ctx context.Context, job domain.PurgeJob) {
 		e.failJob(ctx, job, err)
 		return
 	}
+	// 外部清除失败一律中止完成流程：failJob 已据剩余次数决定回到 scheduled
+	// 重试（保留尝试计数）或停留在 failed 终态（保留最后错误）。无论哪种结果，
+	// 失败任务都不得进入完成路径，故直接返回，不写入完成时间或证据，也不改
+	// 变数据集状态、不产生 purge_job.completed / dataset.purged 审计。
 	evidence, err := e.purger.Purge(ctx, job.DatasetID, policy.PurgeMethod, e.purgeTimeout)
 	if err != nil {
-		if e.failJob(ctx, job, err) {
-			return
-		}
+		e.failJob(ctx, job, err)
+		return
 	}
 	if err := e.completeJob(ctx, job, evidence); err != nil {
 		slog.Error("完成任务失败", "job_id", job.ID, "error", err)
