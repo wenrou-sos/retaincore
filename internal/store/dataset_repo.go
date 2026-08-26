@@ -68,11 +68,7 @@ func (s *Store) ListDatasets(ctx context.Context, filter DatasetFilter) ([]domai
 	if err != nil {
 		return nil, err
 	}
-	if filter.Offset == 0 {
-		defer rows.Close()
-	} else {
-		rows.Close()
-	}
+	defer rows.Close()
 
 	var result []domain.Dataset
 	for rows.Next() {

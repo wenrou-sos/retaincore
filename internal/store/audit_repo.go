@@ -45,11 +45,7 @@ func (s *Store) ListAudit(ctx context.Context, filter AuditFilter) ([]domain.Aud
 	if err != nil {
 		return nil, err
 	}
-	if filter.Offset == 0 {
-		defer rows.Close()
-	} else {
-		rows.Close()
-	}
+	defer rows.Close()
 
 	var result []domain.AuditRecord
 	for rows.Next() {
