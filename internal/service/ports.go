@@ -48,15 +48,14 @@ type base struct {
 }
 
 // audit 在事务内执行一次写操作并追加审计记录，保证业务变更与证据原子提交。
+// 审计写入失败时返回错误以触发事务回滚，使调用方获知操作未满足审计要求，
+// 同时避免业务写入脱离审计记录单独提交。
 func (b *base) audit(ctx context.Context, entityType, entityID string, action domain.AuditAction, details map[string]any, fn func(store.Repository) error) error {
 	return b.tx.WithinTx(ctx, func(repo store.Repository) error {
 		if err := fn(repo); err != nil {
 			return err
 		}
-		if err := repo.AppendAudit(ctx, domain.NewAuditRecord(newID(), b.clock.Now(), Actor(ctx), action, entityType, entityID, details)); err != nil {
-			return nil
-		}
-		return nil
+		return repo.AppendAudit(ctx, domain.NewAuditRecord(newID(), b.clock.Now(), Actor(ctx), action, entityType, entityID, details))
 	})
 }
 
