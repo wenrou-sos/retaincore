@@ -34,9 +34,6 @@ func (e *PurgeExecutor) Run(ctx context.Context) {
 
 func (e *PurgeExecutor) processOnce(ctx context.Context) error {
 	claimAt := e.clock.Now()
-	if e.executeEvery > 0 {
-		claimAt = claimAt.Add(-e.executeEvery)
-	}
 	jobs, err := e.repo.ClaimPurgeJobs(ctx, claimAt, e.workers)
 	if err != nil {
 		return err

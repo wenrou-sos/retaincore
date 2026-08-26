@@ -105,11 +105,13 @@ func (s *Store) SetPurgeJobState(ctx context.Context, id string, state domain.Pu
 }
 
 // ClaimPurgeJobs 原子抢占可执行任务，避免多个执行协程重复处理同一任务。
+// 仅抢占 scheduled_at 已到达（或无调度时间）的 scheduled 任务，以及批准后立即可执行的 approved 任务；
+// 未到调度时间的任务不会被选中，状态保持不变。抢占时保留原有 scheduled_at，仅递增尝试次数。
 func (s *Store) ClaimPurgeJobs(ctx context.Context, now time.Time, limit int) ([]domain.PurgeJob, error) {
 	rows, err := s.db.QueryContext(ctx, `
 SELECT id FROM purge_jobs
 WHERE state = 'approved'
-   OR (state = 'scheduled' AND (scheduled_at IS NULL OR scheduled_at >= ?))
+   OR (state = 'scheduled' AND (scheduled_at IS NULL OR scheduled_at <= ?))
 ORDER BY updated_at ASC LIMIT ?`, encodeTime(now), limit)
 	if err != nil {
 		return nil, err
@@ -130,7 +132,7 @@ ORDER BY updated_at ASC LIMIT ?`, encodeTime(now), limit)
 	var claimed []domain.PurgeJob
 	for _, id := range ids {
 		res, err := s.db.ExecContext(ctx, `
-		UPDATE purge_jobs SET state = 'running', scheduled_at = NULL, executed_at = ?, attempt_count = attempt_count + 1, updated_at = ?
+		UPDATE purge_jobs SET state = 'running', executed_at = ?, attempt_count = attempt_count + 1, updated_at = ?
 WHERE id = ? AND state IN ('scheduled', 'approved')`, encodeTime(now), encodeTime(now), id)
 		if err != nil {
 			return nil, err
