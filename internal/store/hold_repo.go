@@ -101,7 +101,7 @@ func (s *Store) ActiveHoldsForDataset(ctx context.Context, datasetID string, now
 	}
 	var active []domain.LegalHold
 	for _, hold := range holds {
-		if hold.IsActiveAt(now.Add(-time.Nanosecond)) && hold.Covers(datasetID) {
+		if hold.IsActiveAt(now) && hold.Covers(datasetID) {
 			active = append(active, hold)
 		}
 	}

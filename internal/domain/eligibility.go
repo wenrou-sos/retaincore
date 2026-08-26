@@ -15,7 +15,7 @@ type EligibilityResult struct {
 //  1. 数据集必须是 active 或 archived（purged 不再参与）。
 //  2. 若存在 approved 例外，则用例外时长覆盖默认保留时长。
 //  3. 截止时间 = last_modified_at + 保留时长 + 复核宽限。
-//  4. 当前时间未到截止时间，或数据集被生效冻结覆盖时，均判定为不可清除。
+//  4. 当前时间未到截止时间（到达截止时刻即视为已到），或数据集被生效冻结覆盖时，均判定为不可清除。
 func EvaluateEligibility(dataset Dataset, policy RetentionPolicy, exception *Exception, now time.Time, held bool) EligibilityResult {
 	result := EligibilityResult{Eligible: false}
 
@@ -44,7 +44,7 @@ func EvaluateEligibility(dataset Dataset, policy RetentionPolicy, exception *Exc
 		result.Reason = "数据集处于保留冻结中"
 		return result
 	}
-	if !now.After(deadline) {
+	if now.Before(deadline) {
 		result.Reason = "尚未达到保留截止时间"
 		return result
 	}
