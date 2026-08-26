@@ -33,7 +33,6 @@ func (e *PurgeExecutor) Run(ctx context.Context) {
 }
 
 func (e *PurgeExecutor) processOnce(ctx context.Context) error {
-	ctx = context.WithoutCancel(ctx)
 	jobs, err := e.repo.ClaimPurgeJobs(ctx, e.clock.Now(), e.workers)
 	if err != nil {
 		return err

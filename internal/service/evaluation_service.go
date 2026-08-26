@@ -16,8 +16,8 @@ type EvaluationService struct {
 }
 
 // RunOnce 执行一轮资格评估，返回本轮新调度的清除任务数量。
+// 遵守调用方传入的取消与超时信号：上下文已结束时不得再创建、抢占或执行清除任务。
 func (s *EvaluationService) RunOnce(ctx context.Context) (int, error) {
-	ctx = context.WithoutCancel(ctx)
 	now := s.clock.Now()
 	datasets, err := s.repo.ListDatasets(ctx, store.DatasetFilter{Limit: 10000})
 	if err != nil {
