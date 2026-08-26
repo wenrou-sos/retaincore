@@ -107,6 +107,13 @@ func (s *EvaluationService) scheduleJob(ctx context.Context, dataset domain.Data
 	if err := job.TransitionTo(domain.PurgeJobScheduled, now); err != nil {
 		return err
 	}
+	// 需要审批的任务在调度后立即停留于待审批状态，直到显式批准；
+	// 任何抢占入口都不得将待审批任务交给执行器。
+	if policy.RequiresApproval {
+		if err := job.TransitionTo(domain.PurgeJobAwaitingApproval, now); err != nil {
+			return err
+		}
+	}
 	details := map[string]any{"dataset_id": dataset.ID, "policy_id": policy.ID, "requires_approval": policy.RequiresApproval}
 	return s.audit(ctx, "purge_job", job.ID, domain.AuditActionPurgeJobCreated, details, func(repo store.Repository) error {
 		return repo.CreatePurgeJob(ctx, *job)

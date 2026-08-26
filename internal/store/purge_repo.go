@@ -105,9 +105,10 @@ func (s *Store) SetPurgeJobState(ctx context.Context, id string, state domain.Pu
 }
 
 // ClaimPurgeJobs 原子抢占可执行任务，避免多个执行协程重复处理同一任务。
+// 待审批任务不在抢占范围：只有无需审批的 scheduled 任务与已批准的 approved 任务可执行。
 func (s *Store) ClaimPurgeJobs(ctx context.Context, now time.Time, limit int) ([]domain.PurgeJob, error) {
 	rows, err := s.db.QueryContext(ctx, `
-SELECT id FROM purge_jobs WHERE state IN ('scheduled', 'awaiting_approval', 'approved') ORDER BY updated_at ASC LIMIT ?`, limit)
+SELECT id FROM purge_jobs WHERE state IN ('scheduled', 'approved') ORDER BY updated_at ASC LIMIT ?`, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -128,7 +129,7 @@ SELECT id FROM purge_jobs WHERE state IN ('scheduled', 'awaiting_approval', 'app
 	for _, id := range ids {
 		res, err := s.db.ExecContext(ctx, `
 UPDATE purge_jobs SET state = 'running', executed_at = ?, attempt_count = attempt_count + 1, updated_at = ?
-WHERE id = ? AND state IN ('scheduled', 'awaiting_approval', 'approved')`, encodeTime(now), encodeTime(now), id)
+WHERE id = ? AND state IN ('scheduled', 'approved')`, encodeTime(now), encodeTime(now), id)
 		if err != nil {
 			return nil, err
 		}
