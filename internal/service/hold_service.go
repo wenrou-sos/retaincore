@@ -29,8 +29,7 @@ func (s *HoldService) Create(ctx context.Context, name, reason string, datasetID
 		if err := repo.CreateHold(ctx, *hold); err != nil {
 			return err
 		}
-		if len(hold.DatasetIDs) > 0 {
-			datasetID := hold.DatasetIDs[0]
+		for _, datasetID := range hold.DatasetIDs {
 			if _, err := repo.CancelOpenJobsForDataset(ctx, datasetID, s.clock.Now()); err != nil {
 				return err
 			}

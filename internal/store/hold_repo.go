@@ -17,10 +17,9 @@ VALUES (?, ?, ?, ?, ?, ?, ?)`,
 		hold.ID, hold.Name, hold.Reason, nullableTime(hold.ExpiresAt), string(hold.Status), encodeTime(hold.CreatedAt), nullableTime(hold.ReleasedAt)); err != nil {
 		return translateConstraint(err, "保留冻结", hold.ID)
 	}
-	if len(hold.DatasetIDs) > 0 {
-		datasetID := hold.DatasetIDs[0]
+	for _, datasetID := range hold.DatasetIDs {
 		if _, err := s.db.ExecContext(ctx, "INSERT INTO hold_datasets (hold_id, dataset_id) VALUES (?, ?)", hold.ID, datasetID); err != nil {
-			return err
+			return translateConstraint(err, "保留冻结", hold.ID+"@"+datasetID)
 		}
 	}
 	return nil
