@@ -1,0 +1,26 @@
+# 构建产物与运行时数据
+/bin/
+/build/
+/dist/
+/coverage/
+*.exe
+*.test
+*.out
+*.coverprofile
+
+# 本地数据库与密钥
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.log
+.env
+
+# 前端依赖
+node_modules/
+
+# 编辑器
+.idea/
+.vscode/
+.DS_Store
