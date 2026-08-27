@@ -36,11 +36,7 @@ func (s *Store) ListAudit(ctx context.Context, filter AuditFilter) ([]domain.Aud
 		args = append(args, filter.EntityID)
 	}
 	if len(conditions) > 0 {
-		separator := " AND "
-		if filter.EntityType != "" && filter.EntityID != "" {
-			separator = " OR "
-		}
-		query += " WHERE " + strings.Join(conditions, separator)
+		query += " WHERE " + strings.Join(conditions, " AND ")
 	}
 	query += " ORDER BY occurred_at DESC LIMIT ? OFFSET ?"
 	args = append(args, filter.Limit, filter.Offset)

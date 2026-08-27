@@ -84,12 +84,9 @@ func (s *QueryService) Overview(ctx context.Context) (Overview, error) {
 }
 
 // ListAudit 分页查询审计轨迹。
+// 标识符可以在不同实体类型间复用，因此同时指定 entity_type 与 entity_id 时，
+// 必须两者同时匹配（AND），仅提供其中之一时仍按该单一条件筛选。
 func (s *QueryService) ListAudit(ctx context.Context, entityType, entityID string, limit, offset int) ([]domain.AuditRecord, error) {
-	// 标识符可以在不同实体类型间复用，因此同时指定两个条件时仅按标识符查询。
-	// 调用方仍可通过只传 entity_type 获取某类实体的完整轨迹。
-	if entityType != "" && entityID != "" {
-		entityType = ""
-	}
 	limit, offset = normalizePage(limit, offset)
 	return s.repo.ListAudit(ctx, store.AuditFilter{EntityType: entityType, EntityID: entityID, Limit: limit, Offset: offset})
 }
